@@ -150,6 +150,7 @@ function viewDeck() {
   return `${topbar(d.name, `
       <select data-input="deck-order" title="Orden de estudio">${orderOpts}</select>
       <button class="btn ghost" data-action="study" data-id="${d.id}" title="Repasar">${ico('play')} Repasar</button>
+      <button class="btn ghost" data-action="study-all" data-id="${d.id}" title="Repasar todas las tarjetas">Repasar todo</button>
       <button class="btn primary" data-action="new-card">${ico('plus')} Tarjeta</button>
       <button class="btn ghost" data-action="delete-selected" title="Borrar las tarjetas marcadas">${ico('check')}${ico('trash')}</button>`, 'decks')}
   <main class="page">
@@ -195,11 +196,12 @@ function cardTable(d) {
 
 // ----- estudio -----
 
-function startStudy(deckId) {
+// todas = true repasa todas las tarjetas del mazo, sin importar su color ni su periodo.
+function startStudy(deckId, todas = false) {
   const d = state.decks.get(deckId);
   if (!d) return;
   const now = Date.now();
-  const due = cardsOf(deckId).filter((c) => isDue(state.reviews.get(c.id), now));
+  const due = cardsOf(deckId).filter((c) => todas || isDue(state.reviews.get(c.id), now));
   const order = d.studyOrder && d.studyOrder !== 'inherit' ? d.studyOrder : setting('studyOrder');
   ui.deckId = deckId;
   ui.study = { deckId, queue: order === 'aleatorio' ? shuffle(due) : due, index: 0, revealed: 1, done: 0, again: new Set() };
@@ -583,6 +585,7 @@ document.addEventListener('click', (e) => {
     case 'edit-card': return openEditCard(id);
     case 'open-deck': ui.deckId = id; return go('deck');
     case 'study': return startStudy(id);
+    case 'study-all': return startStudy(id, true);
     case 'reveal': if (ui.study) ui.study.revealed++; return render();
     case 'rate': return rate(el.dataset.color);
     case 'speak': return speak(el.dataset.text, el.dataset.code);
